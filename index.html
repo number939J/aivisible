@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIvisible — Free AI Search Optimization Grader (GEO / AEO Audit)</title>
+<meta name="description" content="Scan any URL and get a free 1–100 AI SEO score. Audit your GEO, AEO, llms.txt, structured data, E-E-A-T and AI crawler access for ChatGPT, Claude, Perplexity & Google AI Overviews.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>👁️</text></svg>">
+<style>
+  :root{
+    --bg:#06070d; --bg2:#0b0d18; --panel:#10131f; --panel2:#151929;
+    --line:rgba(255,255,255,.07); --text:#e8eaf2; --muted:#8b91a7;
+    --c1:#7c5cff; --c2:#00e0c6; --c3:#ff5c8a;
+    --pass:#2dd4a0; --warn:#f5b942; --fail:#ff5c6c; --info:#6ea8ff;
+    --grad:linear-gradient(120deg,var(--c1),var(--c2));
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font:16px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+  ::selection{background:var(--c1);color:#fff}
+
+  /* ambient background */
+  .orb{position:fixed;border-radius:50%;filter:blur(120px);opacity:.22;pointer-events:none;z-index:0;animation:drift 24s ease-in-out infinite alternate}
+  .orb1{width:560px;height:560px;background:var(--c1);top:-180px;left:-120px}
+  .orb2{width:480px;height:480px;background:var(--c2);top:30%;right:-160px;animation-delay:-8s}
+  .orb3{width:420px;height:420px;background:var(--c3);bottom:-160px;left:30%;animation-delay:-16s;opacity:.12}
+  @keyframes drift{to{transform:translate(60px,40px) scale(1.12)}}
+  .grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:56px 56px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,black,transparent)}
+
+  .wrap{position:relative;z-index:1;max-width:1060px;margin:0 auto;padding:0 24px}
+
+  /* nav */
+  nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}
+  .logo .mark{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;font-size:17px;box-shadow:0 0 24px rgba(124,92,255,.5)}
+  .logo span em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .free-pill{font-size:12.5px;font-weight:700;color:var(--c2);border:1px solid rgba(0,224,198,.35);background:rgba(0,224,198,.08);padding:6px 14px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase}
+
+  /* hero */
+  header{text-align:center;padding:64px 0 28px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.03);padding:7px 16px;border-radius:999px;margin-bottom:26px}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--c2);box-shadow:0 0 10px var(--c2);animation:pulse 1.8s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  h1{font-size:clamp(34px,5.6vw,60px);line-height:1.08;font-weight:800;letter-spacing:-.03em;margin-bottom:18px}
+  h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{max-width:640px;margin:0 auto;color:var(--muted);font-size:clamp(15px,2vw,18px)}
+  .sub b{color:var(--text);font-weight:600}
+
+  /* scan box */
+  .scanbox{max-width:680px;margin:38px auto 10px;display:flex;gap:10px;padding:8px;border-radius:18px;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);transition:.25s}
+  .scanbox:focus-within{border-color:rgba(124,92,255,.55);box-shadow:0 0 0 4px rgba(124,92,255,.14),0 24px 70px rgba(0,0,0,.55)}
+  .scanbox input{flex:1;background:transparent;border:0;outline:0;color:var(--text);font-size:17px;padding:14px 16px;min-width:0}
+  .scanbox input::placeholder{color:#4b5066}
+  .scanbox button{position:relative;border:0;border-radius:12px;padding:14px 28px;font-size:16px;font-weight:700;color:#fff;background:var(--grad);cursor:pointer;white-space:nowrap;transition:.2s;letter-spacing:-.01em}
+  .scanbox button:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(124,92,255,.45)}
+  .scanbox button:disabled{opacity:.6;cursor:wait;transform:none}
+  .hint{font-size:13px;color:var(--muted)}
+  .hint b{color:var(--c2)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:40px 0 8px}
+  .chip{font-size:12.5px;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.025);padding:7px 14px;border-radius:999px}
+
+  /* scanning state */
+  #scanner{display:none;max-width:620px;margin:46px auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:30px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  .radar{position:relative;width:84px;height:84px;margin:0 auto 22px}
+  .radar .ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(124,92,255,.35);animation:ping 1.6s cubic-bezier(0,0,.2,1) infinite}
+  .radar .ring:nth-child(2){animation-delay:.5s}
+  .radar .core{position:absolute;inset:24px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-size:18px;box-shadow:0 0 30px rgba(124,92,255,.6)}
+  @keyframes ping{75%,100%{transform:scale(1.9);opacity:0}}
+  .phase{text-align:center;font-weight:600;font-size:16px;min-height:26px}
+  .phase-sub{text-align:center;color:var(--muted);font-size:13.5px;margin-top:4px;min-height:21px}
+  .progress{height:6px;border-radius:999px;background:rgba(255,255,255,.06);margin-top:22px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0%;border-radius:999px;background:var(--grad);transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+  /* error */
+  #error{display:none;max-width:620px;margin:32px auto;background:rgba(255,92,108,.07);border:1px solid rgba(255,92,108,.35);color:#ffb4bc;border-radius:14px;padding:18px 22px;font-size:15px}
+
+  /* results */
+  #results{display:none;padding:18px 0 40px}
+  .report-head{display:flex;flex-wrap:wrap;align-items:center;gap:28px;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:34px;box-shadow:0 24px 70px rgba(0,0,0,.5);margin-bottom:22px;position:relative;overflow:hidden}
+  .report-head::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 200px at 20% 0%,rgba(124,92,255,.14),transparent)}
+  .gauge-wrap{position:relative;width:190px;height:190px;flex:none}
+  .gauge-wrap svg{transform:rotate(-90deg)}
+  .gauge-bg{fill:none;stroke:rgba(255,255,255,.07);stroke-width:13}
+  .gauge-val{fill:none;stroke:url(#gaugeGrad);stroke-width:13;stroke-linecap:round;stroke-dasharray:534;stroke-dashoffset:534;transition:stroke-dashoffset 1.6s cubic-bezier(.3,0,.2,1)}
+  .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge-grade{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .gauge-score{color:var(--muted);font-size:14px;font-weight:600;margin-top:4px}
+  .report-meta{flex:1;min-width:260px;position:relative}
+  .report-meta .scanned{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--c2);font-weight:700;margin-bottom:8px}
+  .report-meta h2{font-size:clamp(20px,3vw,28px);font-weight:700;letter-spacing:-.02em;word-break:break-word}
+  .report-meta .url{color:var(--muted);font-size:14px;margin:4px 0 14px;word-break:break-all}
+  .verdict{font-size:15.5px;color:var(--text);background:rgba(255,255,255,.04);border:1px solid var(--line);border-left:3px solid var(--c1);padding:12px 16px;border-radius:0 12px 12px 0}
+  .quickstats{display:flex;gap:22px;margin-top:16px;flex-wrap:wrap}
+  .qs{font-size:13px;color:var(--muted)}
+  .qs b{display:block;color:var(--text);font-size:18px;font-weight:700}
+
+  .cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+  .cat{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;transition:.2s;cursor:pointer}
+  .cat:hover{border-color:rgba(124,92,255,.4);transform:translateY(-2px)}
+  .cat-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .cat h3{font-size:16.5px;font-weight:700;letter-spacing:-.01em}
+  .cat .tagline{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .cat-score{font-size:26px;font-weight:800;letter-spacing:-.03em;flex:none}
+  .bar{height:7px;border-radius:999px;background:rgba(255,255,255,.06);margin:16px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0%;border-radius:999px;transition:width 1.2s cubic-bezier(.3,0,.2,1)}
+  .cat .weight{font-size:11.5px;color:#565c75;letter-spacing:.04em}
+  .cat .toggle{font-size:12.5px;color:var(--c1);font-weight:600;margin-top:10px}
+  .checks{display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .cat.open .checks{display:block}
+  .check{display:flex;gap:10px;padding:8px 0;font-size:13.5px;align-items:flex-start}
+  .check .ico{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:800;margin-top:2px}
+  .check.pass .ico{background:rgba(45,212,160,.15);color:var(--pass)}
+  .check.warn .ico{background:rgba(245,185,66,.15);color:var(--warn)}
+  .check.fail .ico{background:rgba(255,92,108,.15);color:var(--fail)}
+  .check.info .ico{background:rgba(110,168,255,.15);color:var(--info)}
+  .check b{display:block;font-weight:600}
+  .check .d{color:var(--muted)}
+
+  .recs{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px}
+  .recs h3{font-size:18px;font-weight:700;margin-bottom:6px}
+  .recs .sub2{color:var(--muted);font-size:14px;margin-bottom:18px}
+  .rec{display:flex;gap:14px;padding:13px 0;border-top:1px solid var(--line);font-size:14px;align-items:flex-start}
+  .rec .num{flex:none;width:26px;height:26px;border-radius:8px;background:var(--grad);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+  .rec b{font-weight:600}
+  .rec .cat-tag{font-size:11.5px;color:var(--c2);letter-spacing:.05em;text-transform:uppercase;font-weight:700}
+  .rec p{color:var(--muted);margin-top:2px}
+  .again{display:block;margin:30px auto 0;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:13px 30px;font-size:15px;font-weight:600;cursor:pointer;transition:.2s}
+  .again:hover{border-color:var(--c1)}
+
+  /* sections */
+  .features{padding:70px 0 30px}
+  .features h2,.faq h2{text-align:center;font-size:clamp(24px,3.6vw,34px);font-weight:800;letter-spacing:-.02em;margin-bottom:10px}
+  .features .lede,.faq .lede{text-align:center;color:var(--muted);max-width:640px;margin:0 auto 38px;font-size:15.5px}
+  .feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+  .feat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}
+  .feat .ic{font-size:24px;margin-bottom:12px}
+  .feat h3{font-size:16px;font-weight:700;margin-bottom:6px}
+  .feat p{font-size:13.5px;color:var(--muted)}
+
+  .faq{padding:50px 0 30px}
+  .faq details{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+  .faq summary{padding:18px 22px;font-weight:600;font-size:15px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .faq summary::after{content:"+";color:var(--c1);font-size:20px;font-weight:400}
+  .faq details[open] summary::after{content:"–"}
+  .faq .a{padding:0 22px 18px;color:var(--muted);font-size:14px}
+
+  footer{border-top:1px solid var(--line);margin-top:60px;padding:30px 0 40px;text-align:center;color:#565c75;font-size:13px}
+  footer b{color:var(--muted)}
+  @media(max-width:560px){
+    .scanbox{flex-direction:column}
+    .scanbox button{width:100%}
+    .report-head{flex-direction:column;text-align:center}
+    .verdict{text-align:left}
+    .quickstats{justify-content:center}
+  }
+</style>
+</head>
+<body>
+<div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+<div class="grid-bg"></div>
+
+<div class="wrap">
+  <nav>
+    <div class="logo"><div class="mark">👁️</div><span>AI<em>visible</em></span></div>
+    <div class="free-pill">100% Free · No Signup</div>
+  </nav>
+
+  <header id="hero">
+    <div class="eyebrow"><span class="dot"></span>GEO · AEO · LLM Visibility Audit</div>
+    <h1>Is your site <span class="g">visible to AI</span>,<br>or invisible to the future?</h1>
+    <p class="sub">Search is becoming <b>zero-click</b>. ChatGPT, Claude, Perplexity and Google AI Overviews now answer questions directly — citing the sites they can <b>crawl, parse and trust</b>. Scan any URL and get a brutally honest <b>1–100 AI visibility score</b> across six categories, plus your final grade.</p>
+
+    <div class="scanbox">
+      <input id="urlInput" type="text" placeholder="yourwebsite.com" autocomplete="off" spellcheck="false">
+      <button id="scanBtn" onclick="startScan()">Scan&nbsp;Free&nbsp;→</button>
+    </div>
+    <p class="hint">Free forever · <b>30+ checks</b> · results in seconds · nothing stored</p>
+
+    <div class="chips">
+      <span class="chip">🤖 GPTBot / ClaudeBot / PerplexityBot access</span>
+      <span class="chip">🧩 Schema.org &amp; JSON-LD</span>
+      <span class="chip">📄 llms.txt detection</span>
+      <span class="chip">🎯 Answer Engine Optimization</span>
+      <span class="chip">🔍 RAG retrievability</span>
+      <span class="chip">🛡️ E-E-A-T signals</span>
+    </div>
+  </header>
+
+  <div id="scanner">
+    <div class="radar"><div class="ring"></div><div class="ring"></div><div class="core">👁️</div></div>
+    <div class="phase" id="phaseText">Resolving target…</div>
+    <div class="phase-sub" id="phaseSub"></div>
+    <div class="progress"><i id="progressBar"></i></div>
+  </div>
+
+  <div id="error"></div>
+
+  <section id="results">
+    <div class="report-head">
+      <div class="gauge-wrap">
+        <svg width="190" height="190" viewBox="0 0 190 190">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7c5cff"/><stop offset="100%" stop-color="#00e0c6"/>
+            </linearGradient>
+          </defs>
+          <circle class="gauge-bg" cx="95" cy="95" r="85"></circle>
+          <circle class="gauge-val" id="gaugeVal" cx="95" cy="95" r="85"></circle>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-grade" id="gradeLetter">–</div>
+          <div class="gauge-score" id="gradeScore"></div>
+        </div>
+      </div>
+      <div class="report-meta">
+        <div class="scanned">AI Visibility Report</div>
+        <h2 id="rTitle"></h2>
+        <div class="url" id="rUrl"></div>
+        <div class="verdict" id="rVerdict"></div>
+        <div class="quickstats">
+          <div class="qs"><b id="qsScore">–</b>overall / 100</div>
+          <div class="qs"><b id="qsWords">–</b>crawlable words</div>
+          <div class="qs"><b id="qsMs">–</b>response time</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cat-grid" id="catGrid"></div>
+
+    <div class="recs" id="recsBox">
+      <h3>⚡ Priority fixes</h3>
+      <p class="sub2">Highest-leverage actions to lift your AI citation share, ranked.</p>
+      <div id="recList"></div>
+    </div>
+
+    <button class="again" onclick="resetScan()">↻ Scan another URL</button>
+  </section>
+
+  <section class="features">
+    <h2>Built for the answer-engine era</h2>
+    <p class="lede">Classic SEO optimized for ten blue links. <b style="color:var(--text)">Generative Engine Optimization (GEO)</b> optimizes for being retrieved, grounded and cited inside AI-generated answers. We grade both layers.</p>
+    <div class="feat-grid">
+      <div class="feat"><div class="ic">🤖</div><h3>AI Crawler Access</h3><p>We parse your robots.txt against 14 AI user-agents — GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended and more — plus noindex/noai directives.</p></div>
+      <div class="feat"><div class="ic">🧩</div><h3>Structured Data &amp; Schema</h3><p>JSON-LD is how engines extract entities and ground facts. We detect FAQPage, Article, Organization, HowTo, BreadcrumbList and validate your markup parses.</p></div>
+      <div class="feat"><div class="ic">🎯</div><h3>Answer-Readiness (AEO)</h3><p>Question-form headings, snippet-ready direct answers, TL;DR blocks, FAQ coverage and citable data points — the content patterns LLMs actually quote.</p></div>
+      <div class="feat"><div class="ic">📐</div><h3>RAG-Friendly Structure</h3><p>Retrieval is passage-based. We score heading hierarchy, semantic HTML5, paragraph chunking, lists and tables — your content's embedding-friendliness.</p></div>
+      <div class="feat"><div class="ic">⚙️</div><h3>Machine Readability</h3><p>Server-side rendering (AI crawlers don't execute JS), response time, canonical tags, llms.txt, sitemaps and metadata hygiene.</p></div>
+      <div class="feat"><div class="ic">🛡️</div><h3>E-E-A-T &amp; Trust</h3><p>Author attribution, datePublished/dateModified freshness, entity schema and outbound citations — the trust layer engines weigh before citing you.</p></div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>FAQ</h2>
+    <p class="lede">What is AI SEO, and why should you care right now?</p>
+    <details><summary>What is GEO (Generative Engine Optimization)?</summary><div class="a">GEO is the practice of optimizing content to be retrieved, grounded and cited by generative AI systems — ChatGPT, Claude, Perplexity, Gemini and Google AI Overviews. Where classic SEO targets rankings, GEO targets <b>citation share</b> inside AI answers.</div></details>
+    <details><summary>How is AEO different from GEO?</summary><div class="a">AEO (Answer Engine Optimization) focuses on content patterns — direct answers, question-form headings, FAQ schema — that map cleanly to user prompts. GEO is the umbrella that also covers crawler access, structured data and technical machine-readability. We score both.</div></details>
+    <details><summary>How is the 1–100 score calculated?</summary><div class="a">Six weighted categories: AI Crawler Access (20%), Structured Data (20%), Answer-Readiness (20%), Content Structure (15%), Technical Machine-Readability (15%) and E-E-A-T (10%). Each runs multiple live checks against your actual page, robots.txt, llms.txt and sitemap.</div></details>
+    <details><summary>What is llms.txt?</summary><div class="a">An emerging standard (llmstxt.org): a markdown file at /llms.txt that gives LLMs a curated index of your most important content. Early adoption is an easy differentiator — most sites don't have one yet.</div></details>
+    <details><summary>Is this really free?</summary><div class="a">Yes. Unlimited scans, no account, no email gate, nothing stored. </div></details>
+  </section>
+
+  <footer>
+    <b>AIvisible</b> — the free AI search visibility grader · GEO · AEO · LLM SEO<br>
+    Scores are heuristic and based on your page's raw HTML as AI crawlers see it.
+  </footer>
+</div>
+
+<script>
+const $id = (x) => document.getElementById(x);
+const CIRC = 2 * Math.PI * 85; // 534.07
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const PHASES = [
+  ['Resolving target…', 'Normalizing URL and following redirects'],
+  ['Fetching raw HTML…', 'Reading the page exactly as GPTBot & ClaudeBot see it — no JavaScript'],
+  ['Parsing robots.txt…', 'Checking access for 14 AI user-agents'],
+  ['Probing llms.txt & sitemap…', 'Looking for AI-native discovery files'],
+  ['Extracting schema.org entities…', 'Validating JSON-LD and knowledge-graph signals'],
+  ['Scoring answer-readiness…', 'Question alignment, snippet-ready leads, citable data'],
+  ['Weighing E-E-A-T signals…', 'Authorship, freshness, entity verifiability'],
+  ['Compiling your grade…', 'Weighting six categories into a final 1–100 score'],
+];
+
+let phaseTimer = null;
+
+function startScan() {
+  const url = $id('urlInput').value.trim();
+  if (!url) { $id('urlInput').focus(); return; }
+
+  $id('error').style.display = 'none';
+  $id('results').style.display = 'none';
+  $id('scanner').style.display = 'block';
+  $id('scanBtn').disabled = true;
+  $id('scanner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  let i = 0;
+  const tick = () => {
+    if (i < PHASES.length) {
+      $id('phaseText').textContent = PHASES[i][0];
+      $id('phaseSub').textContent = PHASES[i][1];
+      $id('progressBar').style.width = Math.min(92, ((i + 1) / PHASES.length) * 100) + '%';
+      i++;
+    }
+  };
+  tick();
+  phaseTimer = setInterval(tick, 1100);
+
+  fetch('/api/analyze?url=' + encodeURIComponent(url))
+    .then(async (r) => {
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'Scan failed');
+      $id('progressBar').style.width = '100%';
+      setTimeout(() => render(data), 450);
+    })
+    .catch((e) => {
+      clearInterval(phaseTimer);
+      $id('scanner').style.display = 'none';
+      $id('scanBtn').disabled = false;
+      const box = $id('error');
+      box.textContent = '⚠ ' + e.message;
+      box.style.display = 'block';
+    });
+}
+
+function scoreColor(s) {
+  if (s >= 80) return 'var(--pass)';
+  if (s >= 55) return 'var(--warn)';
+  return 'var(--fail)';
+}
+const ICONS = { pass: '✓', warn: '!', fail: '✕', info: 'i' };
+
+function render(d) {
+  clearInterval(phaseTimer);
+  $id('scanner').style.display = 'none';
+  $id('scanBtn').disabled = false;
+  $id('results').style.display = 'block';
+
+  $id('rTitle').textContent = d.title;
+  $id('rUrl').textContent = d.finalUrl || d.url;
+  $id('rVerdict').textContent = d.verdict;
+  $id('gradeLetter').textContent = d.grade;
+  $id('gradeScore').textContent = d.overall + ' / 100';
+  $id('qsScore').textContent = d.overall;
+  $id('qsWords').textContent = (d.words || 0).toLocaleString();
+  $id('qsMs').textContent = d.responseMs + ' ms';
+
+  const grid = $id('catGrid');
+  grid.innerHTML = '';
+  d.categories.forEach((c) => {
+    const el = document.createElement('div');
+    el.className = 'cat';
+    el.innerHTML = `
+      <div class="cat-top">
+        <div><h3>${esc(c.name)}</h3><div class="tagline">${esc(c.tagline)}</div></div>
+        <div class="cat-score" style="color:${scoreColor(c.score)}">${c.score}</div>
+      </div>
+      <div class="bar"><i style="background:${scoreColor(c.score)}"></i></div>
+      <div class="weight">${Math.round(c.weight * 100)}% of final grade · ${c.checks.length} checks</div>
+      <div class="toggle">▸ View checks</div>
+      <div class="checks">${c.checks.map((ch) => `
+        <div class="check ${ch.status}">
+          <span class="ico">${ICONS[ch.status] || 'i'}</span>
+          <span><b>${esc(ch.label)}</b><span class="d">${esc(ch.detail)}</span></span>
+        </div>`).join('')}
+      </div>`;
+    el.addEventListener('click', () => {
+      el.classList.toggle('open');
+      el.querySelector('.toggle').textContent = el.classList.contains('open') ? '▾ Hide checks' : '▸ View checks';
+    });
+    grid.appendChild(el);
+  });
+
+  const recList = $id('recList');
+  if (d.recommendations.length) {
+    $id('recsBox').style.display = 'block';
+    recList.innerHTML = d.recommendations.map((r, i) => `
+      <div class="rec">
+        <div class="num">${i + 1}</div>
+        <div><span class="cat-tag">${esc(r.category)}</span><br><b>${esc(r.fix)}</b><p>${esc(r.detail)}</p></div>
+      </div>`).join('');
+  } else {
+    $id('recsBox').style.display = 'none';
+  }
+
+  $id('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // animate after paint
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $id('gaugeVal').style.strokeDashoffset = CIRC - (CIRC * d.overall) / 100;
+    document.querySelectorAll('.cat').forEach((el, idx) => {
+      el.querySelector('.bar i').style.width = d.categories[idx].score + '%';
+    });
+    // count-up
+    let n = 0;
+    const target = d.overall;
+    const iv = setInterval(() => {
+      n = Math.min(target, n + Math.max(1, Math.round(target / 40)));
+      $id('gradeScore').textContent = n + ' / 100';
+      $id('qsScore').textContent = n;
+      if (n >= target) clearInterval(iv);
+    }, 28);
+  }));
+}
+
+function resetScan() {
+  $id('results').style.display = 'none';
+  $id('gaugeVal').style.strokeDashoffset = CIRC;
+  $id('urlInput').value = '';
+  $id('hero').scrollIntoView({ behavior: 'smooth' });
+  setTimeout(() => $id('urlInput').focus(), 500);
+}
+
+$id('urlInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') startScan(); });
+</script>
+</body>
+</html>
